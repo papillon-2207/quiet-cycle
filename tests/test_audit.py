@@ -201,3 +201,73 @@ def test_a_test_read_names_no_configuration(tmp_path):
     log.write_text(text.replace('"configuration":null', '"configuration":"ridge-1"'), encoding="utf-8", newline="")
     with pytest.raises(InputError):
         read_log(log)
+
+
+@pytest.mark.parametrize("room,accepted", [(0, True), (-1, False)])
+def test_a_record_that_would_overfill_the_log_is_refused(tmp_path, monkeypatch, room, accepted):
+    log = tmp_path / "audit.jsonl"
+    attempt(log, "2026-11-29T08:00:00Z")
+    size = log.stat().st_size  # every line has the same length here
+    monkeypatch.setattr(audit, "MAX_BYTES", 2 * size + room)
+    if accepted:
+        attempt(log, "2026-11-29T08:00:00Z")  # exactly full
+        assert log.stat().st_size == 2 * size and len(read_log(log)) == 2
+    else:
+        with pytest.raises(InputError, match="audit-log-full"):
+            attempt(log, "2026-11-29T08:00:00Z")
+        assert log.stat().st_size == size
+
+
+def test_writers_using_two_names_for_one_log_share_its_lock(tmp_path):
+    real, link = tmp_path / "real.jsonl", tmp_path / "link.jsonl"
+    attempt(real, "2026-11-29T08:00:00Z")
+    if os.name == "posix":  # links on Windows need privileges
+        os.symlink(real, link)
+        (tmp_path / "real.jsonl.lock").write_bytes(b"")
+        with pytest.raises(InputError, match="audit-log-busy"):
+            attempt(link, "2026-11-29T09:00:00Z")
+        os.unlink(tmp_path / "real.jsonl.lock")
+        attempt(link, "2026-11-29T09:00:00Z")
+        assert not (tmp_path / "real.jsonl.lock").exists() and not (tmp_path / "link.jsonl.lock").exists()
+    assert len(read_log(real)) == (2 if os.name == "posix" else 1)
+
+
+def test_a_short_write_is_cut_back_too(tmp_path, monkeypatch):
+    log = tmp_path / "audit.jsonl"
+    attempt(log, "2026-11-29T08:00:00Z")
+    before, write = log.read_bytes(), os.write
+    monkeypatch.setattr(audit.os, "write", lambda fd, data: write(fd, data[:len(data) // 2]))  # no error
+    with pytest.raises(InputError, match="output_unwritable"):
+        attempt(log, "2026-11-29T09:00:00Z")
+    monkeypatch.undo()
+    assert log.read_bytes() == before
+
+
+def test_an_interrupted_write_is_cut_back_and_the_interrupt_goes_on(tmp_path, monkeypatch):
+    log = tmp_path / "audit.jsonl"
+    attempt(log, "2026-11-29T08:00:00Z")
+    before = log.read_bytes()
+
+    def interrupted(fd):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(audit.os, "fsync", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        attempt(log, "2026-11-29T09:00:00Z")
+    monkeypatch.undo()
+    assert log.read_bytes() == before and not (tmp_path / "audit.jsonl.lock").exists()
+
+
+def test_every_descriptor_opened_for_a_write_is_closed_even_when_it_fails(tmp_path, monkeypatch):
+    log = tmp_path / "audit.jsonl"
+    attempt(log, "2026-11-29T08:00:00Z")
+    opened, closed, real_open, real_close = [], [], os.open, os.close
+    monkeypatch.setattr(audit.os, "open", lambda *a, **k: opened.append(real_open(*a, **k)) or opened[-1])
+    monkeypatch.setattr(audit.os, "close", lambda fd: closed.append(fd) or real_close(fd))
+
+    def no_size(fd):
+        raise OSError("fstat failed")
+    monkeypatch.setattr(audit.os, "fstat", no_size)
+    with pytest.raises(InputError, match="output_unwritable"):
+        attempt(log, "2026-11-29T09:00:00Z")
+    monkeypatch.undo()
+    assert len(opened) == 2 and sorted(opened) == sorted(closed)  # the lock and the log
