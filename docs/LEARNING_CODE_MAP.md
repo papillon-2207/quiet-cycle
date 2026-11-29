@@ -18,6 +18,8 @@
   and its log score as a float; nothing calls it yet.
 - `learning/life_table.py`: pooled life table from complete cycle lengths and a forecast that
   shrinks it toward the person's clean landmark history; a comparator, exact arithmetic.
+- `learning/comparison.py`: paired comparison of two models' scores, resampling people rather
+  than cases with seeded SHAKE-256 draws; exact arithmetic, nothing calls it yet.
 - `cli.py`: fit / forecast / evaluate from versioned JSON.
 - `api.py`: model optionally bound at startup, same pipeline; no train endpoint.
 - `tests/test_learning.py`: learning, leakage, mathematical, schema and interface
