@@ -218,6 +218,22 @@ MUTATIONS = [
     ('split-share-unrequired', 'learning/split.py', '        if (self.test_share is not None) != by_person:\n', '        if False:\n', 'tests/test_split.py::test_a_split_names_exactly_what_its_scenario_uses'),
     ('split-cutoff-unrequired', 'learning/split.py', '        if (self.calendar_cutoff is not None) != by_time:\n', '        if False:\n', 'tests/test_split.py::test_a_split_names_exactly_what_its_scenario_uses'),
     ('split-share-bounds-inclusive', 'learning/split.py', 'not 0 < self.test_share.as_fraction() < 1', 'not 0 <= self.test_share.as_fraction() <= 1', 'tests/test_split.py::test_a_split_names_exactly_what_its_scenario_uses'),
+    ('audit-chain-unchecked', 'learning/audit.py', ' or record.previous_sha256 != previous', '', 'tests/test_audit.py::test_an_altered_log_is_refused'),
+    ('audit-canonical-unchecked', 'learning/audit.py', 'canonical_json(record) != line or ', '', 'tests/test_audit.py::test_an_altered_log_is_refused'),
+    ('audit-read-order-against-first', 'learning/audit.py', 'or (records and record.at < records[-1].at))', 'or (records and record.at < records[0].at))', 'tests/test_audit.py::test_a_line_out_of_time_order_is_refused_even_with_its_chain_intact'),
+    ('audit-final-newline-unchecked', 'learning/audit.py', '    if text and not text.endswith("\\n"):\n', '    if False:\n', 'tests/test_audit.py::test_a_log_without_its_final_newline_is_refused_and_an_empty_file_is_empty'),
+    ('audit-empty-file-refused', 'learning/audit.py', '    if text and not text.endswith("\\n"):', '    if not text.endswith("\\n"):', 'tests/test_audit.py::test_a_log_without_its_final_newline_is_refused_and_an_empty_file_is_empty'),
+    ('audit-dangling-link-is-empty', 'learning/audit.py', '        os.lstat(path)\n', '        os.stat(path)\n', 'tests/test_audit.py::test_appending_keeps_the_file_its_mode_and_links'),
+    ('audit-byte-order-mark-dropped', 'learning/audit.py', 'text = data.decode("utf-8")', 'text = data.decode("utf-8-sig")', 'tests/test_audit.py::test_an_altered_log_is_refused'),
+    ('test-read-once-per-protocol-only', 'learning/audit.py', '\n                                          or r.data_sha256 == record.data_sha256)', ')', 'tests/test_audit.py::test_a_test_partition_is_read_once_and_nothing_is_tuned_after'),
+    ('test-read-once-per-data-only', 'learning/audit.py', 'r.kind == "test-read" and (r.protocol_sha256 == record.protocol_sha256', 'r.kind == "test-read" and (False', 'tests/test_audit.py::test_a_test_partition_is_read_once_and_nothing_is_tuned_after'),
+    ('development-data-readable-as-test', 'learning/audit.py', '        if record.kind == "test-read" and any(r.data_sha256 == record.data_sha256 for r in records):\n', '        if False:\n', 'tests/test_audit.py::test_data_scored_in_development_cannot_be_read_as_a_test_partition'),
+    ('audit-equal-times-refused', 'learning/audit.py', '        if records and record.at < records[-1].at:', '        if records and record.at <= records[-1].at:', 'tests/test_audit.py::test_time_must_not_run_backwards'),
+    ('audit-append-order-against-first', 'learning/audit.py', '        if records and record.at < records[-1].at:', '        if records and record.at < records[0].at:', 'tests/test_audit.py::test_time_must_not_run_backwards'),
+    ('audit-lock-not-exclusive', 'learning/audit.py', 'os.O_CREAT | os.O_EXCL | os.O_WRONLY', 'os.O_CREAT | os.O_WRONLY', 'tests/test_audit.py::test_a_second_writer_is_refused_while_the_lock_is_held'),
+    ('audit-lock-kept', 'learning/audit.py', '        with suppress(OSError):\n            os.unlink(os.fspath(path) + ".lock")\n', '        pass\n', 'tests/test_audit.py::test_a_second_writer_is_refused_while_the_lock_is_held'),
+    ('audit-kind-configuration-unchecked', 'learning/audit.py', '        if (self.configuration is None) != (self.kind == "test-read"):\n', '        if False:\n', 'tests/test_audit.py::test_a_test_read_names_no_configuration'),
+    ('audit-failed-write-kept', 'learning/audit.py', '                os.ftruncate(out, start)\n', '                pass\n', 'tests/test_audit.py::test_a_write_that_fails_part_way_leaves_the_log_as_it_was'),
 ]
 
 
