@@ -22,6 +22,14 @@
   otherwise undetermined, which bounds coverage over the cases given without assuming why an outcome
   was censored. Cases that `outcome_bounds` refuses and abstentions are left to the caller to
   count. Exploratory only; nothing calls it yet.
+- `quietcycle.learning.scoring.tail_log_score` scores a daily forecast whose days after the last
+  share one hazard, so the residual mass spreads geometrically over all later lengths and no
+  outcome's bounds need coarsening. The forecast must give each of its days and its residual some
+  mass; the score is then finite. It is exact until the final division and logarithm. Nothing
+  calls it yet.
+- `log_score` keeps the last bits of a score whose probability is below the smallest normal float:
+  it scales the ratio near 1 before taking the logarithm, instead of subtracting the logarithms of
+  its numerator and denominator.
 
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.

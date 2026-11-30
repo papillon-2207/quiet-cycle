@@ -15,7 +15,8 @@
 - `learning/survival.py`: exact daily forecast from an elapsed day with its residual mass kept,
   conditioning on a later day, pooled and shrunk life-table hazards.
 - `learning/scoring.py`: exact probability of a labelled outcome's bounds under a daily forecast,
-  and its log score as a float; nothing calls it yet.
+  and its log score as a float, also with a constant hazard after the forecast's last day; nothing
+  calls it yet.
 - `learning/life_table.py`: pooled life table from complete cycle lengths and a forecast that
   shrinks it toward the person's clean landmark history; a comparator, exact arithmetic.
 - `learning/comparison.py`: paired comparison of two models' scores, resampling people rather
