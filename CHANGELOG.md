@@ -17,6 +17,11 @@
 - The audit log refuses a record that would take it past the 16 MiB it can read back, names its lock
   after the real file, so a path through a symbolic link shares the lock, and also cuts back a write
   interrupted by an exception other than OSError.
+- `quietcycle.learning.coverage` checks prediction intervals against censored outcomes. A case is
+  covered when every length its labels allow is inside the interval, missed when none is, and
+  otherwise undetermined, which bounds coverage over the cases given without assuming why an outcome
+  was censored. Cases that `outcome_bounds` refuses and abstentions are left to the caller to
+  count. Exploratory only; nothing calls it yet.
 
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.
