@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `quietcycle.learning.comparison.paired_bootstrap` compares two models' scores on the same cases.
+  Each person counts once: it averages each person's score differences, resamples people rather
+  than cases, and gives a percentile interval for the mean over people, with how many people each
+  model scored lower for. The arithmetic is exact and the draws come from SHAKE-256, so the same
+  inputs and seed give the same result on every platform and Python version. Nothing calls it yet.
+
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.
 
