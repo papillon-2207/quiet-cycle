@@ -11,6 +11,9 @@
   queries it tests: new users by a seeded SHAKE-256 hash of the identifier, returning users (with an
   event before it) by a calendar cutoff, or both. A development case is accepted only if the
   person's development data alone rebuild it exactly, label included. Nothing calls it yet.
+- `quietcycle.learning.audit` keeps a hash-chained log of development attempts and test reads. A test
+  partition is read once per protocol and per data, never after its data were scored in development,
+  and nothing is recorded for either afterwards. Keep `log_head` elsewhere. Nothing calls it yet.
 
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.
