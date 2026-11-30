@@ -231,9 +231,16 @@ MUTATIONS = [
     ('audit-equal-times-refused', 'learning/audit.py', '        if records and record.at < records[-1].at:', '        if records and record.at <= records[-1].at:', 'tests/test_audit.py::test_time_must_not_run_backwards'),
     ('audit-append-order-against-first', 'learning/audit.py', '        if records and record.at < records[-1].at:', '        if records and record.at < records[0].at:', 'tests/test_audit.py::test_time_must_not_run_backwards'),
     ('audit-lock-not-exclusive', 'learning/audit.py', 'os.O_CREAT | os.O_EXCL | os.O_WRONLY', 'os.O_CREAT | os.O_WRONLY', 'tests/test_audit.py::test_a_second_writer_is_refused_while_the_lock_is_held'),
-    ('audit-lock-kept', 'learning/audit.py', '        with suppress(OSError):\n            os.unlink(os.fspath(path) + ".lock")\n', '        pass\n', 'tests/test_audit.py::test_a_second_writer_is_refused_while_the_lock_is_held'),
+    ('audit-lock-kept', 'learning/audit.py', '        with suppress(OSError):\n            os.unlink(name)\n', '        pass\n', 'tests/test_audit.py::test_a_second_writer_is_refused_while_the_lock_is_held'),
     ('audit-kind-configuration-unchecked', 'learning/audit.py', '        if (self.configuration is None) != (self.kind == "test-read"):\n', '        if False:\n', 'tests/test_audit.py::test_a_test_read_names_no_configuration'),
     ('audit-failed-write-kept', 'learning/audit.py', '                os.ftruncate(out, start)\n', '                pass\n', 'tests/test_audit.py::test_a_write_that_fails_part_way_leaves_the_log_as_it_was'),
+    ('audit-size-unchecked', 'learning/audit.py', '        if sum(len(x) + 1 for x in lines) + len(line) > MAX_BYTES:  # or it could not be read again\n', '        if False:\n', 'tests/test_audit.py::test_a_record_that_would_overfill_the_log_is_refused'),
+    ('audit-full-log-refused-early', 'learning/audit.py', 'sum(len(x) + 1 for x in lines) + len(line) > MAX_BYTES', 'sum(len(x) + 1 for x in lines) + len(line) >= MAX_BYTES', 'tests/test_audit.py::test_a_record_that_would_overfill_the_log_is_refused'),
+    ('audit-size-without-newlines', 'learning/audit.py', 'sum(len(x) + 1 for x in lines)', 'sum(len(x) for x in lines)', 'tests/test_audit.py::test_a_record_that_would_overfill_the_log_is_refused'),
+    ('audit-lock-by-given-name', 'learning/audit.py', '        name = os.path.realpath(path) + ".lock"\n', '        name = os.fspath(path) + ".lock"\n', 'tests/test_audit.py::test_writers_using_two_names_for_one_log_share_its_lock'),
+    ('audit-short-write-unchecked', 'learning/audit.py', '                    if os.write(out, line) != len(line):\n', '                    if os.write(out, line) is None:\n', 'tests/test_audit.py::test_a_short_write_is_cut_back_too'),
+    ('audit-interrupt-kept', 'learning/audit.py', '                except BaseException:  # an interrupt as well\n', '                except OSError:\n', 'tests/test_audit.py::test_an_interrupted_write_is_cut_back_and_the_interrupt_goes_on'),
+    ('audit-log-descriptor-leaked', 'learning/audit.py', '            finally:\n                os.close(out)\n', '            finally:\n                pass\n', 'tests/test_audit.py::test_every_descriptor_opened_for_a_write_is_closed_even_when_it_fails'),
 ]
 
 

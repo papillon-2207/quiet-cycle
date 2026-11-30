@@ -5,9 +5,10 @@ line is refused, except at the end: dropping the last lines, or rewriting the di
 shows only against the head (log_head) kept outside the log. A test partition is read once: a second
 read under the same protocol or of the same data is refused, as are reading data scored in development
 and any later attempt under that protocol or on that data. Record the read first. One writer at a time
-holds "<log>.lock", created exclusively; a failed write is cut back. After a crash, remove the lock and
-any unterminated last line by hand, then compare the head. Times come from the caller and must not run
-backwards, so a mistyped future time blocks every later one.
+holds "<real file>.lock", created exclusively. A failed or interrupted write is cut back, unless the
+truncation fails too, and a record that would take the log past what it can read back is refused.
+After a crash, remove the lock and any unterminated last line by hand, then compare the head. Times
+come from the caller and must not run backwards, so a mistyped future time blocks every later one.
 """
 from __future__ import annotations
 
@@ -83,14 +84,15 @@ def log_head(path: str | Path) -> str:
 
 
 def _append(path: str | Path, fields: dict[str, object]) -> AuditRecord:
-    try:
-        lock = os.open(os.fspath(path) + ".lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:  # named after the real file, so a path through a symbolic link shares the lock
+        name = os.path.realpath(path) + ".lock"
+        lock = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         raise InputError("audit-log-busy") from None
     except (OSError, ValueError, TypeError):
         raise InputError("output_unwritable") from None
     try:
-        _, records, head = _read(path)
+        lines, records, head = _read(path)
         record = parse_model(AuditRecord, {**fields, "previous_sha256": head})
         if any(r.kind == "test-read" and (r.protocol_sha256 == record.protocol_sha256
                                           or r.data_sha256 == record.data_sha256) for r in records):
@@ -99,17 +101,20 @@ def _append(path: str | Path, fields: dict[str, object]) -> AuditRecord:
             raise InputError("test-data-used-in-development")
         if records and record.at < records[-1].at:
             raise InputError("audit-time-reversed")
-        line = (canonical_json(record) + "\n").encode()
+        line = (canonical_json(record) + "\n").encode()  # ASCII, so one byte per character
+        if sum(len(x) + 1 for x in lines) + len(line) > MAX_BYTES:  # or it could not be read again
+            raise InputError("audit-log-full")
         try:  # unbuffered and binary, so a failed write can be cut back to where it started
             out = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o666)
-            start = os.fstat(out).st_size
             try:
-                if os.write(out, line) != len(line):
-                    raise OSError("short write")
-                os.fsync(out)
-            except OSError:
-                os.ftruncate(out, start)
-                raise
+                start = os.fstat(out).st_size
+                try:
+                    if os.write(out, line) != len(line):
+                        raise OSError("short write")
+                    os.fsync(out)
+                except BaseException:  # an interrupt as well
+                    os.ftruncate(out, start)
+                    raise
             finally:
                 os.close(out)
         except OSError:
@@ -118,7 +123,7 @@ def _append(path: str | Path, fields: dict[str, object]) -> AuditRecord:
     finally:
         os.close(lock)
         with suppress(OSError):
-            os.unlink(os.fspath(path) + ".lock")
+            os.unlink(name)
 
 
 def record_attempt(path: str | Path, *, protocol_sha256: str, configuration: str, data_sha256: str, at: str) -> AuditRecord:

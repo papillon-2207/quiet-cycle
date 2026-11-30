@@ -14,6 +14,9 @@
 - `quietcycle.learning.audit` keeps a hash-chained log of development attempts and test reads. A test
   partition is read once per protocol and per data, never after its data were scored in development,
   and nothing is recorded for either afterwards. Keep `log_head` elsewhere. Nothing calls it yet.
+- The audit log refuses a record that would take it past the 16 MiB it can read back, names its lock
+  after the real file, so a path through a symbolic link shares the lock, and also cuts back a write
+  interrupted by an exception other than OSError.
 
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.
