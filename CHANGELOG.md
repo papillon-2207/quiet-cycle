@@ -7,6 +7,10 @@
   than cases, and gives a percentile interval for the mean over people, with how many people each
   model scored lower for. The arithmetic is exact and the draws come from SHAKE-256, so the same
   inputs and seed give the same result on every platform and Python version. Nothing calls it yet.
+- `quietcycle.learning.split` decides which people and data a benchmark develops on and which
+  queries it tests: new users by a seeded SHAKE-256 hash of the identifier, returning users (with an
+  event before it) by a calendar cutoff, or both. A development case is accepted only if the
+  person's development data alone rebuild it exactly, label included. Nothing calls it yet.
 
 - CI also runs every check on Python 3.11 with the lowest versions that `pyproject.toml` allows
   for the package and its extras, pinned in `constraints-lowest.txt`.
