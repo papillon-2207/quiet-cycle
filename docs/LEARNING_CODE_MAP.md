@@ -22,6 +22,8 @@
   than cases with seeded SHAKE-256 draws; exact arithmetic, nothing calls it yet.
 - `learning/split.py`: new-user, returning-user and strict benchmark splits, with leakage checks.
 - `learning/audit.py`: hash-chained audit log of development attempts and test reads.
+- `learning/coverage.py`: lower and upper bounds on interval coverage under censored outcomes,
+  and the mean finite width; exploratory, nothing calls it yet.
 - `cli.py`: fit / forecast / evaluate from versioned JSON.
 - `api.py`: model optionally bound at startup, same pipeline; no train endpoint.
 - `tests/test_learning.py`: learning, leakage, mathematical, schema and interface
